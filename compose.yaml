@@ -23,7 +23,7 @@ services:
       PIRATEFACE_SEEDS: ${SEEDS_CONTAINER_PATH:-/pirateface-seeds}
       SEEDER_STATE_DIR: /state
       PIRATEFACE_KEY: ${PIRATEFACE_KEY:-}
-      QBT_URL: ${QBT_URL:-http://qbittorrent-pirateface:8080}
+      QBT_URL: ${QBT_URL:-http://qbittorrent-pirateface:${QBT_WEBUI_PORT:-8080}}
       QBT_USER: ${QBT_USER:-admin}
       QBT_PASS: ${QBT_PASS:-}
       POLL_INTERVAL: ${POLL_INTERVAL:-30}
@@ -71,10 +71,10 @@ services:
       PUID: ${PUID:-1000}
       PGID: ${PGID:-1000}
       TZ: ${TZ:-UTC}
-      WEBUI_PORT: 8080
+      WEBUI_PORT: ${QBT_WEBUI_PORT:-8080}
       TORRENTING_PORT: ${QBT_TORRENT_PORT:-6881}
     ports:
-      - "${QBT_WEBUI_BIND:-127.0.0.1}:${QBT_WEBUI_PORT:-8080}:8080"
+      - "${QBT_WEBUI_BIND:-127.0.0.1}:${QBT_WEBUI_PORT:-8080}:${QBT_WEBUI_PORT:-8080}"
       - "${QBT_TORRENT_PORT:-6881}:${QBT_TORRENT_PORT:-6881}"
       - "${QBT_TORRENT_PORT:-6881}:${QBT_TORRENT_PORT:-6881}/udp"
     volumes:
@@ -117,7 +117,7 @@ services:
       FIREWALL_VPN_INPUT_PORTS: ${VPN_FORWARDED_PORT:-}
       FIREWALL_OUTBOUND_SUBNETS: ${VPN_OUTBOUND_SUBNETS:-172.16.0.0/12,192.168.0.0/16,10.0.0.0/8}
     ports:
-      - "${QBT_WEBUI_BIND:-127.0.0.1}:${QBT_WEBUI_PORT:-8080}:8080"
+      - "${QBT_WEBUI_BIND:-127.0.0.1}:${QBT_WEBUI_PORT:-8080}:${QBT_WEBUI_PORT:-8080}"
     volumes:
       - ${GLUETUN_CONFIG_DIR:-./gluetun}:/gluetun
     logging:
@@ -139,7 +139,7 @@ services:
       PUID: ${PUID:-1000}
       PGID: ${PGID:-1000}
       TZ: ${TZ:-UTC}
-      WEBUI_PORT: 8080
+      WEBUI_PORT: ${QBT_WEBUI_PORT:-8080}
       TORRENTING_PORT: ${QBT_TORRENT_PORT:-6881}
     volumes:
       - ${QBT_CONFIG_DIR:-./qbt-config}:/config
