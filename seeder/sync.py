@@ -199,7 +199,7 @@ def default_lookup_listed(repo_id: str) -> bool | None:
         return None
     try:
         answer = pf_api.lookup_soft(repo_id)
-    except Exception as exc:
+    except Exception as exc:  # noqa: BLE001
         log.warning("Pirate Face lookup failed for %s: %s", repo_id, exc)
         return None
     if answer is None:
@@ -493,7 +493,7 @@ def sync_once(
                 }
                 save_state(cfg.state_path, state)
                 summary.failed += 1
-        except Exception as exc:
+        except Exception as exc:  # noqa: BLE001
             log.error("Error processing %s@%s: %s", cand.repo_id, cand.revision[:12], exc)
             revs_state[cand.key] = {
                 "repo_id": cand.repo_id,
