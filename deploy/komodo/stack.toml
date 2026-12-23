@@ -29,7 +29,7 @@ SEEDS_CONTAINER_PATH=/pirateface-seeds
 STATE_DIR=/path/to/modellocker-pirateface/state
 QBT_CONFIG_DIR=/path/to/modellocker-pirateface/qbt-config
 
-QBT_URL=http://qbittorrent:8080
+QBT_URL=http://qbittorrent-pirateface:8080
 QBT_USER=admin
 QBT_PASS=[[QBT_PASS]]
 PIRATEFACE_KEY=[[PIRATEFACE_KEY]]

@@ -9,6 +9,6 @@
 #   2. Point QBT_URL in .env to that WebUI (e.g. http://host.docker.internal:8080).
 
 services:
-  qbittorrent:
+  qbittorrent-pirateface:
     network_mode: "container:${EXISTING_VPN_CONTAINER:-gluetun}"
     ports: !reset []

@@ -28,10 +28,10 @@ One `compose.yaml` supports every combination via `COMPOSE_PROFILES` in `.env`:
 
 | Your existing setup | Set in `.env` | Containers started |
 |---|---|---|
-| **Already running qBittorrent** (with or without your own VPN) | `COMPOSE_PROFILES=` *(empty)* | `seeder` only |
-| **Need qBittorrent, no VPN** | `COMPOSE_PROFILES=qbit` | `seeder` + `qbittorrent` |
-| **Need qBittorrent + Gluetun VPN** | `COMPOSE_PROFILES=vpn` | `seeder` + `gluetun` + `qbittorrent` |
-| **Already running Gluetun**, want a separate qBittorrent behind it | Use `compose.existing-vpn.yaml` (see below) | `seeder` + `qbittorrent` (attached to your VPN) |
+| **Already running qBittorrent** (with or without your own VPN) | `COMPOSE_PROFILES=` *(empty)* | `seeder-pirateface` only |
+| **Need qBittorrent, no VPN** | `COMPOSE_PROFILES=qbit` | `seeder-pirateface` + `qbittorrent-pirateface` |
+| **Need qBittorrent + Gluetun VPN** | `COMPOSE_PROFILES=vpn` | `seeder-pirateface` + `gluetun-pirateface` + `qbittorrent-vpn-pirateface` |
+| **Already running Gluetun**, want a separate qBittorrent behind it | Use `compose.existing-vpn.yaml` (see below) | `seeder-pirateface` + `qbittorrent-pirateface` (attached to your VPN) |
 
 ---
 
@@ -60,28 +60,28 @@ cp .env.example .env
 
 ### Option B: Bundled qBittorrent (no VPN)
 
-1. In `.env`, set `COMPOSE_PROFILES=qbit` and keep `QBT_URL=http://qbittorrent:8080`.
+1. In `.env`, set `COMPOSE_PROFILES=qbit` and keep `QBT_URL=http://qbittorrent-pirateface:8080`.
 2. Start the stack:
    ```sh
    docker compose up -d --build
    ```
 3. On first start, grab the temporary qBittorrent WebUI password from logs:
    ```sh
-   docker compose logs qbittorrent | grep -i password
+   docker compose logs qbittorrent-pirateface | grep -i password
    ```
    Open `http://127.0.0.1:8080`, set a permanent password in **Options > Web UI**, put it in `QBT_PASS` in `.env`, and restart:
    ```sh
-   docker compose up -d seeder
+   docker compose up -d seeder-pirateface
    ```
 
 ### Option C: Bundled qBittorrent + Gluetun VPN
 
-1. In `.env`, set `COMPOSE_PROFILES=vpn`, keep `QBT_URL=http://qbittorrent:8080` (Gluetun registers the `qbittorrent` network alias automatically), and fill in the Gluetun VPN variables (`VPN_SERVICE_PROVIDER`, WireGuard/OpenVPN credentials, etc. — see the [Gluetun wiki](https://github.com/qdm12/gluetun-wiki)).
+1. In `.env`, set `COMPOSE_PROFILES=vpn`, keep `QBT_URL=http://qbittorrent-pirateface:8080` (Gluetun registers the `qbittorrent-pirateface` network alias automatically), and fill in the Gluetun VPN variables (`VPN_SERVICE_PROVIDER`, WireGuard/OpenVPN credentials, etc. — see the [Gluetun wiki](https://github.com/qdm12/gluetun-wiki)).
 2. Start the stack:
    ```sh
    docker compose up -d --build
    ```
-3. Set your qBittorrent WebUI password at `http://127.0.0.1:8080` (temporary password is in `docker compose logs qbittorrent-vpn`), add `QBT_PASS` to `.env`, and run `docker compose up -d seeder`.
+3. Set your qBittorrent WebUI password at `http://127.0.0.1:8080` (temporary password is in `docker compose logs qbittorrent-vpn-pirateface`), add `QBT_PASS` to `.env`, and run `docker compose up -d seeder-pirateface`.
 
 ### Option D: Bundled qBittorrent behind an already-running VPN container
 
@@ -101,13 +101,13 @@ If you already run a Gluetun container in another Compose stack (say, named `glu
 Preview what would be seeded or cleaned up without creating links or touching qBittorrent:
 
 ```sh
-docker compose run --rm seeder --once --dry-run
+docker compose run --rm seeder-pirateface --once --dry-run
 ```
 
 Run one real sync pass in the foreground with debug logs:
 
 ```sh
-docker compose run --rm seeder --once --log-level DEBUG
+docker compose run --rm seeder-pirateface --once --log-level DEBUG
 ```
 
 ---

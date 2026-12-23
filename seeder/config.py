@@ -50,7 +50,7 @@ class Config:
     state_dir: Path
     extra_locations: dict[str, Path] = field(default_factory=dict)
 
-    qbt_url: str = "http://qbittorrent:8080"
+    qbt_url: str = "http://qbittorrent-pirateface:8080"
     qbt_user: str = ""
     qbt_pass: str = ""
 
@@ -99,7 +99,7 @@ class Config:
             seeds_dir=seeds_dir,
             state_dir=state_dir,
             extra_locations=parse_locations(os.environ.get("MODELLOCKER_LOCATIONS", "")),
-            qbt_url=os.environ.get("QBT_URL", "http://qbittorrent:8080").rstrip("/"),
+            qbt_url=os.environ.get("QBT_URL", "http://qbittorrent-pirateface:8080").rstrip("/"),
             qbt_user=os.environ.get("QBT_USER", ""),
             qbt_pass=os.environ.get("QBT_PASS", ""),
             poll_interval=_env_int("POLL_INTERVAL", 30, minimum=5),
