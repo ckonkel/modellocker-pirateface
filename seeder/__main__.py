@@ -100,8 +100,8 @@ def main(argv: list[str] | None = None) -> int:
             except QbtError as exc:
                 log.warning("Waiting for qBittorrent (%s); retrying in %ds", exc, cfg.poll_interval)
                 write_health(cfg.health_path, {"ok": False, "updated_at": utc_now(), "updated_ts": now, "error": str(exc)})
-            except Exception as exc:  # noqa: BLE001
-                log.exception("Unexpected error during sync pass: %s", exc)
+            except Exception as exc:
+                log.exception("Unexpected error during sync pass")
                 write_health(cfg.health_path, {"ok": False, "updated_at": utc_now(), "updated_ts": now, "error": str(exc)})
         else:
             # Refresh health heartbeat while idle so Docker healthcheck stays green.

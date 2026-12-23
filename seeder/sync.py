@@ -10,10 +10,11 @@ import re
 import shutil
 import subprocess
 import time
+from collections.abc import Callable
 from dataclasses import dataclass
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
-from typing import Any, Callable
+from typing import Any
 
 from .config import Config
 from .qbt import QbtClient, QbtError
@@ -26,7 +27,7 @@ STAGING_DIRNAME = ".modellocker-staging"
 
 
 def utc_now() -> str:
-    return datetime.now(timezone.utc).replace(microsecond=0).isoformat()
+    return datetime.now(UTC).replace(microsecond=0).isoformat()
 
 
 def slug(text: str) -> str:
@@ -198,7 +199,7 @@ def default_lookup_listed(repo_id: str) -> bool | None:
         return None
     try:
         answer = pf_api.lookup_soft(repo_id)
-    except Exception as exc:  # noqa: BLE001
+    except Exception as exc:
         log.warning("Pirate Face lookup failed for %s: %s", repo_id, exc)
         return None
     if answer is None:
@@ -492,7 +493,7 @@ def sync_once(
                 }
                 save_state(cfg.state_path, state)
                 summary.failed += 1
-        except Exception as exc:  # noqa: BLE001
+        except Exception as exc:
             log.error("Error processing %s@%s: %s", cand.repo_id, cand.revision[:12], exc)
             revs_state[cand.key] = {
                 "repo_id": cand.repo_id,
