@@ -1,0 +1,37 @@
+# Komodo (https://komo.do) Resource Sync stack template for modellocker-pirateface.
+#
+# Notes:
+#   - Use absolute host paths because Komodo clones Git repos into its own directory.
+#   - Store QBT_PASS and PIRATEFACE_KEY as Komodo Variables/Secrets ([[...]]).
+#   - Set COMPOSE_PROFILES to:
+#       ""     -> seeder only (use an existing qBittorrent / VPN)
+#       "qbit" -> seeder + bundled qBittorrent (no VPN)
+#       "vpn"  -> seeder + bundled qBittorrent routed through Gluetun VPN
+
+[[stack]]
+name = "modellocker-pirateface"
+[stack.config]
+server = "your-server"
+repo = "ckonkel/modellocker-pirateface"
+branch = "main"
+file_paths = ["compose.yaml"] # Add "compose.existing-vpn.yaml" to attach qBittorrent to an existing VPN container
+auto_pull = true
+environment = """
+COMPOSE_PROFILES=qbit
+SEEDER_IMAGE=ghcr.io/ckonkel/modellocker-pirateface:latest
+PUID=1000
+PGID=1000
+TZ=UTC
+
+MODELLOCKER_MODELS_DIR=/path/to/modellocker/library
+SEEDS_DIR=/path/to/pirateface-seeds
+SEEDS_CONTAINER_PATH=/pirateface-seeds
+STATE_DIR=/path/to/modellocker-pirateface/state
+QBT_CONFIG_DIR=/path/to/modellocker-pirateface/qbt-config
+
+QBT_URL=http://qbittorrent:8080
+QBT_USER=admin
+QBT_PASS=[[QBT_PASS]]
+PIRATEFACE_KEY=[[PIRATEFACE_KEY]]
+PF_SUBMIT_NEW=0
+"""

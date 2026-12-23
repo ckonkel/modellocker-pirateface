@@ -112,6 +112,17 @@ docker compose run --rm seeder --once --log-level DEBUG
 
 ---
 
+## Deploying with Komodo
+
+A ready-to-use [Komodo](https://komo.do) Resource Sync stack template is included at
+[`deploy/komodo/stack.toml`](deploy/komodo/stack.toml).
+
+- Use **absolute host paths** for `MODELLOCKER_MODELS_DIR`, `SEEDS_DIR`, `STATE_DIR`, and `QBT_CONFIG_DIR` (Komodo runs Git-backed stacks from its own clone directory).
+- Set `SEEDER_IMAGE=ghcr.io/ckonkel/modellocker-pirateface:latest` so Komodo pulls the prebuilt multi-arch image without building on the host.
+- Set `COMPOSE_PROFILES` (`""`, `qbit`, or `vpn`) in the Stack Environment, and store `QBT_PASS` and `PIRATEFACE_KEY` as Komodo Secrets (`[[QBT_PASS]]`, `[[PIRATEFACE_KEY]]`).
+
+---
+
 ## Configuration reference
 
 | Variable | Default | Purpose |
