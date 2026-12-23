@@ -1,0 +1,153 @@
+# ModelLocker -> Pirate Face companion seeder.
+#
+# Pick ONE mode in .env (COMPOSE_PROFILES) so you never run duplicate containers:
+#   COMPOSE_PROFILES=          -> Seeder only (connect to your existing qBittorrent / VPN)
+#   COMPOSE_PROFILES=qbit      -> Seeder + bundled qBittorrent (direct, no VPN)
+#   COMPOSE_PROFILES=vpn       -> Seeder + bundled qBittorrent routed through Gluetun VPN
+#
+# Already running Gluetun in another stack, and want bundled qBittorrent behind it?
+#   docker compose -f compose.yaml -f compose.existing-vpn.yaml --profile qbit up -d
+
+name: modellocker-pirateface
+
+services:
+  seeder:
+    container_name: modellocker-pirateface
+    image: ${SEEDER_IMAGE:-modellocker-pirateface:local}
+    build: .
+    user: "${PUID:-1000}:${PGID:-1000}"
+    restart: unless-stopped
+    environment:
+      MODELLOCKER_LIBRARY_DIR: /library
+      MODELLOCKER_LOCATIONS: ${MODELLOCKER_LOCATIONS:-}
+      PIRATEFACE_SEEDS: ${SEEDS_CONTAINER_PATH:-/pirateface-seeds}
+      SEEDER_STATE_DIR: /state
+      PIRATEFACE_KEY: ${PIRATEFACE_KEY:-}
+      QBT_URL: ${QBT_URL:-http://qbittorrent:8080}
+      QBT_USER: ${QBT_USER:-admin}
+      QBT_PASS: ${QBT_PASS:-}
+      POLL_INTERVAL: ${POLL_INTERVAL:-30}
+      RETRY_INTERVAL: ${RETRY_INTERVAL:-3600}
+      PF_SUBMIT_NEW: ${PF_SUBMIT_NEW:-0}
+      PF_PER_FILE: ${PF_PER_FILE:-1}
+      PF_HASHING_THREADS: ${PF_HASHING_THREADS:-1}
+      ALLOW_SYMLINK_STAGING: ${ALLOW_SYMLINK_STAGING:-0}
+      INCLUDE_REPOS: ${INCLUDE_REPOS:-}
+      EXCLUDE_REPOS: ${EXCLUDE_REPOS:-}
+      BLOCKED_LICENSES: ${BLOCKED_LICENSES:-}
+      DRY_RUN: ${DRY_RUN:-0}
+    volumes:
+      # ModelLocker's archive: mounted read-only so this stack can never alter your models.
+      - ${MODELLOCKER_MODELS_DIR:-../modellocker/library}:/library:ro
+      # Must be on the SAME disk/filesystem as MODELLOCKER_MODELS_DIR for zero-copy hardlinks,
+      # and mounted at the EXACT same container path in qBittorrent.
+      - ${SEEDS_DIR:-./pirateface-seeds}:${SEEDS_CONTAINER_PATH:-/pirateface-seeds}
+      - ${STATE_DIR:-./state}:/state
+      # Extra ModelLocker storage locations (if you use MODELLOCKER_LOCATIONS):
+      # - /fast/models:/fast:ro
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    read_only: true
+    tmpfs:
+      - /tmp:size=128m,mode=1777
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    logging:
+      driver: json-file
+      options:
+        max-size: 10m
+        max-file: "3"
+
+  # ---------------------------------------------------------------------------
+  # Profile: qbit (bundled qBittorrent without VPN)
+  # ---------------------------------------------------------------------------
+  qbittorrent:
+    profiles: ["qbit"]
+    container_name: modellocker-qbittorrent
+    image: ${QBT_IMAGE:-linuxserver/qbittorrent:latest}
+    restart: unless-stopped
+    environment:
+      PUID: ${PUID:-1000}
+      PGID: ${PGID:-1000}
+      TZ: ${TZ:-UTC}
+      WEBUI_PORT: 8080
+      TORRENTING_PORT: ${QBT_TORRENT_PORT:-6881}
+    ports:
+      - "${QBT_WEBUI_BIND:-127.0.0.1}:${QBT_WEBUI_PORT:-8080}:8080"
+      - "${QBT_TORRENT_PORT:-6881}:${QBT_TORRENT_PORT:-6881}"
+      - "${QBT_TORRENT_PORT:-6881}:${QBT_TORRENT_PORT:-6881}/udp"
+    volumes:
+      - ${QBT_CONFIG_DIR:-./qbt-config}:/config
+      - ${MODELLOCKER_MODELS_DIR:-../modellocker/library}:/library:ro
+      - ${SEEDS_DIR:-./pirateface-seeds}:${SEEDS_CONTAINER_PATH:-/pirateface-seeds}
+    logging:
+      driver: json-file
+      options:
+        max-size: 10m
+        max-file: "3"
+
+  # ---------------------------------------------------------------------------
+  # Profile: vpn (Gluetun VPN + bundled qBittorrent routed through Gluetun)
+  # ---------------------------------------------------------------------------
+  gluetun:
+    profiles: ["vpn"]
+    container_name: modellocker-gluetun
+    image: ${GLUETUN_IMAGE:-qmcgaw/gluetun:latest}
+    restart: unless-stopped
+    cap_add:
+      - NET_ADMIN
+    devices:
+      - /dev/net/tun:/dev/net/tun
+    networks:
+      default:
+        # Lets seeder keep using the default QBT_URL=http://qbittorrent:8080 unchanged.
+        aliases:
+          - qbittorrent
+    environment:
+      TZ: ${TZ:-UTC}
+      VPN_SERVICE_PROVIDER: ${VPN_SERVICE_PROVIDER:-}
+      VPN_TYPE: ${VPN_TYPE:-wireguard}
+      WIREGUARD_PRIVATE_KEY: ${WIREGUARD_PRIVATE_KEY:-}
+      WIREGUARD_ADDRESSES: ${WIREGUARD_ADDRESSES:-}
+      OPENVPN_USER: ${OPENVPN_USER:-}
+      OPENVPN_PASSWORD: ${OPENVPN_PASSWORD:-}
+      SERVER_COUNTRIES: ${VPN_SERVER_COUNTRIES:-}
+      VPN_PORT_FORWARDING: ${VPN_PORT_FORWARDING:-off}
+      FIREWALL_VPN_INPUT_PORTS: ${VPN_FORWARDED_PORT:-}
+      FIREWALL_OUTBOUND_SUBNETS: ${VPN_OUTBOUND_SUBNETS:-172.16.0.0/12,192.168.0.0/16,10.0.0.0/8}
+    ports:
+      - "${QBT_WEBUI_BIND:-127.0.0.1}:${QBT_WEBUI_PORT:-8080}:8080"
+    volumes:
+      - ${GLUETUN_CONFIG_DIR:-./gluetun}:/gluetun
+    logging:
+      driver: json-file
+      options:
+        max-size: 10m
+        max-file: "3"
+
+  qbittorrent-vpn:
+    profiles: ["vpn"]
+    container_name: modellocker-qbittorrent
+    image: ${QBT_IMAGE:-linuxserver/qbittorrent:latest}
+    restart: unless-stopped
+    depends_on:
+      gluetun:
+        condition: service_healthy
+    network_mode: "service:gluetun"
+    environment:
+      PUID: ${PUID:-1000}
+      PGID: ${PGID:-1000}
+      TZ: ${TZ:-UTC}
+      WEBUI_PORT: 8080
+      TORRENTING_PORT: ${QBT_TORRENT_PORT:-6881}
+    volumes:
+      - ${QBT_CONFIG_DIR:-./qbt-config}:/config
+      - ${MODELLOCKER_MODELS_DIR:-../modellocker/library}:/library:ro
+      - ${SEEDS_DIR:-./pirateface-seeds}:${SEEDS_CONTAINER_PATH:-/pirateface-seeds}
+    logging:
+      driver: json-file
+      options:
+        max-size: 10m
+        max-file: "3"

@@ -1,0 +1,14 @@
+# Optional override: run the bundled qBittorrent behind an ALREADY-RUNNING VPN
+# container (such as an existing Gluetun stack), without starting a second VPN.
+#
+# Usage:
+#   EXISTING_VPN_CONTAINER=gluetun docker compose -f compose.yaml -f compose.existing-vpn.yaml --profile qbit up -d
+#
+# Notes:
+#   1. Expose port 8080 (or your chosen WEBUI_PORT) on your existing VPN container.
+#   2. Point QBT_URL in .env to that WebUI (e.g. http://host.docker.internal:8080).
+
+services:
+  qbittorrent:
+    network_mode: "container:${EXISTING_VPN_CONTAINER:-gluetun}"
+    ports: !reset []
